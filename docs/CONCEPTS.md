@@ -60,4 +60,48 @@ Rule of thumb: compute in `double`, then round to fixed decimal places only at t
 
 **Fail fast:** reject bad input (a negative face value, maturity before issue) at construction time with `IllegalArgumentException`, not deep inside the math.
 
+**Maven Wrapper (`mvnw`)**: a script plus `.mvn/wrapper/maven-wrapper.properties` that downloads a pinned Maven version, so nobody has to install Maven. It isn't a Spring feature; Spring Initializr just generates it for you.
+
 Links: [Maven in 5 minutes](https://maven.apache.org/guides/getting-started/maven-in-five-minutes.html), [Java records (Baeldung)](https://www.baeldung.com/java-record-keyword)
+
+## 2. Day-count conventions
+
+**Problem:** a coupon is quoted per year, but money is paid or accrued for some number of *days*. How long is "a year", and how long is a month? Markets agreed on different rules, called **day-count conventions**. The output is a **year fraction**: interest = face value × rate × yearFraction.
+
+**Analogy:** salary for a partial month. Some companies divide by 30 days no matter what, others by the actual days in that month. Same salary, different payout.
+
+| Convention | Formula | Used by |
+|---|---|---|
+| **30/360 (US bond basis)** | every month = 30 days, year = 360. If D1=31 → 30; if D2=31 **and** D1≥30 → 30 | US corporate bonds, Indian G-Secs |
+| **30E/360 (Eurobond)** | same, but D2=31 → 30 always | Eurobonds |
+| **ACT/360** | actual days / 360 | money markets, T-bills, floating-rate notes |
+| **ACT/365F (Fixed)** | actual days / 365, even in a leap year | Indian corporate bonds (SEBI), GBP |
+| **ACT/ACT (ISDA)** | days falling in leap years / 366 + days in other years / 365 | swaps, some government bonds |
+
+30/360 formula: `[360×(Y2−Y1) + 30×(M2−M1) + (D2−D1)] / 360`
+
+**Why it matters:** with the wrong convention the accrued interest is wrong, and so is every price built on it. On ₹100 crore of face value, a 1-day error at 8% is ~₹2.2 lakh.
+
+**Determinism:** `LocalDate` has no time or timezone, so date math is the same on every machine. Never call `LocalDate.now()` inside the engine; take the valuation date as an input, so the same inputs always give the same output.
+
+**Strategy pattern via enum:** each enum constant overrides an abstract method, so a new convention is one new constant, with no `switch` statements scattered across the code (Open/Closed principle).
+
+**Enum with per-constant bodies:** each constant (`ACT_360 { ... }`) overrides the abstract `yearFraction`, so the right formula is chosen through polymorphism instead of a `switch`.
+
+**Integer division trap:** `181 / 365` is `0` in Java (int ÷ int). Make at least one side a `double` (`365.0` or `(double) days`).
+
+Links: [Day count convention (Wikipedia)](https://en.wikipedia.org/wiki/Day_count_convention), [OpenGamma day-count guide (PDF)](https://quant.opengamma.io/Interest-Rate-Instruments-and-Market-Conventions.pdf)
+
+## 3. Cash-flow schedule
+
+**Cash-flow schedule** = the list of (date, amount) the bondholder receives: a coupon every `12 / frequency` months, plus the face value on the maturity date.
+
+**Generate backward from maturity:** maturity is fixed in the term sheet, and the issue date often isn't aligned with it. Stepping back from maturity puts any odd-length period (a **stub**) at the start, which is the market standard.
+
+**Date drift:** stepping month by month from the previous date loses days: 31 Mar → 30 Sep → **30** Mar (should be 31). Fix: always compute from the anchor: `maturity.minusMonths(k × step)`.
+
+**End-of-month (EOM) rule:** if maturity is the last day of its month, every coupon date is the last day of its month (28/29 Feb, 30 Jun, 31 Dec).
+
+**Short first stub:** if the issue date falls between two regular dates, the first coupon pays only for the days actually held: `regular coupon × days(issue, firstCoupon) / days(notionalStart, firstCoupon)`.
+
+Links: [Coupon schedule & stubs (OpenGamma)](https://quant.opengamma.io/Interest-Rate-Instruments-and-Market-Conventions.pdf)
