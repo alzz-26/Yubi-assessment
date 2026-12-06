@@ -132,4 +132,31 @@ dirty = Σ CF_k / (1 + y/f)^(w + k)        k = 0, 1, 2, … for remaining flows
 
 **Why par isn't exactly 100 between coupon dates:** the dirty price grows by *compounding* while accrued interest grows *linearly*, so with coupon = yield the clean price sits a hair under 100 mid-period and is exactly 100 on coupon dates.
 
+**Settle on a coupon date → accrued = 0.** The coupon paid that day goes to the seller, so `prev = that date`. In the first period with no earlier coupon, `prev = issueDate` (when interest started), never `settlement`.
+
 Links: [Clean vs dirty price (Investopedia)](https://www.investopedia.com/terms/c/cleanprice.asp), [Accrued interest (Investopedia)](https://www.investopedia.com/terms/a/accruedinterest.asp)
+
+## 5. Yield from price: root finding
+
+**Problem:** the market quotes a *price*, and we need the yield. There's no algebraic formula to invert `price(y)`, so we search: find y such that `g(y) = price(y) − targetPrice = 0`. This is **root finding**.
+
+**Newton-Raphson:** start with a guess, follow the tangent line down to zero, repeat:
+```
+y_next = y − g(y) / g'(y)
+```
+It converges **quadratically** (the number of correct digits roughly doubles each step), usually in 3–6 iterations. Weakness: with a bad guess or a flat slope it can overshoot into nonsense (e.g. 1 + y/f ≤ 0 → NaN).
+
+**Bisection:** keep an interval [lo, hi] where the price is above the target at lo and below it at hi. Halve the interval every step. Slow (≈40 steps for 1e-12) but **guaranteed** to converge, because price is strictly decreasing in yield (monotonic → exactly one root).
+
+**Hybrid (production pattern):** try Newton first for speed; if a step goes non-finite, leaves the valid domain or doesn't converge, fall back to bisection for safety. Same idea as Brent's method.
+
+**Numerical derivative (central difference):** `g'(y) ≈ (g(y+h) − g(y−h)) / 2h`, with h ≈ 1e-6. Error is O(h²). Trade-off: 2 extra pricings per step versus a hand-written analytic derivative (which turns out to be −dirty × modified duration, Step 6).
+
+**Tolerance:** stop when |price error| < 1e-10 per 100 face, far below the smallest quoted tick (0.0001).
+
+**Round-trip invariant:** `price(solveYield(P)) == P` for any valid P. One property test covers the whole solver.
+
+**Hardcoded inputs vs hardcoded expectations:** inputs and tolerances are hardcoded by design. Expected *outputs* must come from a closed-form formula, a known identity (coupon = yield ⇔ par) or a round trip, never from a magic number computed elsewhere (see bug #5).
+
+Links: [Newton's method (Wikipedia)](https://en.wikipedia.org/wiki/Newton%27s_method), [Bisection method (Wikipedia)](https://en.wikipedia.org/wiki/Bisection_method)
+
