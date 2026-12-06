@@ -160,3 +160,19 @@ It converges **quadratically** (the number of correct digits roughly doubles eac
 
 Links: [Newton's method (Wikipedia)](https://en.wikipedia.org/wiki/Newton%27s_method), [Bisection method (Wikipedia)](https://en.wikipedia.org/wiki/Bisection_method)
 
+
+## 6. CSV batch runner
+
+**Separate parsing from processing:** `CsvParser.parseLine(String)` is a **pure function** (text in, object out, no files, no printing), so it's trivial to unit test. `Main` only wires files, loops and printing.
+
+**Per-row error isolation:** one malformed row must not kill a batch of 10,000. Catch the exception for that row, report it to **stderr** with the line number, count it, and continue. Bad input is *expected* in production.
+
+**One exception type for callers:** `NumberFormatException` and enum `valueOf` errors already extend `IllegalArgumentException`; `DateTimeParseException` doesn't, so the parser wraps it. Callers catch a single type.
+
+**stdout vs stderr:** results go to stdout (pipeable into a file or another program); diagnostics go to stderr. `java -jar app.jar > out.csv` then contains clean data only.
+
+**Streaming vs loading:** `BufferedReader.readLine()` reads one line at a time, so memory is O(1) in file size; `readAllLines` is O(n). That matters at 10× scale.
+
+**`Locale.ROOT` in `String.format`:** `%.6f` uses the machine's locale. On a German/French locale it prints `95,026296`, which **breaks a CSV**. Always format machine-readable output with `Locale.ROOT`.
+
+**Executable jar:** the `Main-Class` entry in the jar manifest (set via `maven-jar-plugin`) lets `java -jar bond-pricer.jar` know where `main` is.
