@@ -225,3 +225,20 @@ C     ≈ (P(y+h) + P(y−h) − 2P) / (h² · P)
 **Step-size trade-off:** smaller h reduces *truncation* error (O(h²)) but increases *rounding* error (≈ ε·P/h² for the second difference, where ε ≈ 1e-16). With h = 1e-6, convexity rounding error ≈ 1e-2 (bad); with h = 1e-4 (1 bp) it's ≈ 1e-6 (good). The industry standard is a 1 bp bump.
 
 Links: [Duration (Investopedia)](https://www.investopedia.com/terms/d/duration.asp), [Convexity (Investopedia)](https://www.investopedia.com/terms/c/convexity.asp), [Finite difference (Wikipedia)](https://en.wikipedia.org/wiki/Finite_difference)
+## 9. Benchmarking: throughput and latency
+
+**Throughput** = work per second (bonds/sec). **Latency** = time for one unit of work, reported as **percentiles**: p50 (the typical case), p99 (the slowest 1%, the tail). Averages hide tails; one 50 ms GC pause disappears in a mean but shows in p99.
+
+**Percentile from samples:** sort the latencies; p99 = `sorted[(int) Math.ceil(0.99 * n) - 1]`.
+
+**JIT warm-up:** the JVM first *interprets* bytecode, then compiles hot methods to native code (the JIT). The first ~10k calls are slow, so run a warm-up phase and discard it before measuring.
+
+**Dead-code elimination:** if a result is never used, the JIT may delete the computation and you'd measure nothing. "Consume" results (e.g. add them to a checksum that gets printed).
+
+**Seeded randomness:** `new Random(42)` gives the same "random" bonds every run, so the benchmark is reproducible yet still covers a wide, unbiased input space (out-of-sample stress, not hand-picked cases).
+
+**Embarrassingly parallel:** each bond is priced independently with pure functions and no shared mutable state, so `parallelStream()` scales across cores with no locks and no race conditions. Thread safety comes from immutability (records), not from synchronization.
+
+**JMH** (Java Microbenchmark Harness) is the gold standard (forks, warm-up, blackholes, statistics). Trade-off: a hand-rolled harness has no extra dependency and is easy to explain; JMH would be the next step for publication-grade numbers.
+
+Links: [JMH](https://github.com/openjdk/jmh), [How NOT to measure latency (Gil Tene)](https://www.youtube.com/watch?v=lJ8ydIuPFeU)
