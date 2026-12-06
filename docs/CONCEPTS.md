@@ -105,3 +105,31 @@ Links: [Day count convention (Wikipedia)](https://en.wikipedia.org/wiki/Day_coun
 **Short first stub:** if the issue date falls between two regular dates, the first coupon pays only for the days actually held: `regular coupon × days(issue, firstCoupon) / days(notionalStart, firstCoupon)`.
 
 Links: [Coupon schedule & stubs (OpenGamma)](https://quant.opengamma.io/Interest-Rate-Instruments-and-Market-Conventions.pdf)
+
+**Test pattern: arrange → act → assert.** Build the input, call the code once, check one rule. **Invariant tests** check rules that hold for *any* input (dates strictly increase, last date = maturity) instead of fixed numbers.
+
+## 4. Price from yield: dirty, clean, accrued
+
+**Settlement date** = the day the buyer pays and receives the bond. Only cash flows strictly *after* settlement belong to the buyer.
+
+**Accrued interest** = the part of the current coupon the seller has already "earned" but won't receive, so the buyer compensates them:
+```
+accrued = face × couponRate × dayCount.yearFraction(prevCoupon, settlement)
+```
+
+**Fraction of the period remaining**, w:
+```
+w = yearFraction(settlement, nextCoupon) / yearFraction(prevCoupon, nextCoupon)     (0 < w ≤ 1)
+```
+
+**Dirty price** (what you actually pay) = PV of the remaining flows:
+```
+dirty = Σ CF_k / (1 + y/f)^(w + k)        k = 0, 1, 2, … for remaining flows
+```
+**Clean price** (what is quoted on screens) = dirty − accrued.
+
+**Why quote clean?** The dirty price jumps down by a whole coupon on every coupon date. The clean price moves only when the market (the yield) moves, so traders can compare bonds day to day.
+
+**Why par isn't exactly 100 between coupon dates:** the dirty price grows by *compounding* while accrued interest grows *linearly*, so with coupon = yield the clean price sits a hair under 100 mid-period and is exactly 100 on coupon dates.
+
+Links: [Clean vs dirty price (Investopedia)](https://www.investopedia.com/terms/c/cleanprice.asp), [Accrued interest (Investopedia)](https://www.investopedia.com/terms/a/accruedinterest.asp)
