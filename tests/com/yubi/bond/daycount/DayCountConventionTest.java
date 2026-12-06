@@ -7,6 +7,9 @@ import java.time.LocalDate;
 import static com.yubi.bond.daycount.DayCountConvention.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests each day-count formula against hand-worked dates, plus invariants run for every convention.
+ */
 class DayCountConventionTest {
     private static final double EPS = 1e-12;
     private static LocalDate d(int y, int m, int day) { return LocalDate.of(y, m, day); }

@@ -1,6 +1,10 @@
 package com.yubi.bond.io;
 
-public enum QuoteType { 
-    YIELD, 
-    PRICE 
+/**
+ * What the `quote` column of an input row holds.
+ * YIELD = an annual yield (0.07 = 7%); PRICE = a clean price, from which the yield is solved.
+ */
+public enum QuoteType {
+    YIELD,
+    PRICE
 }

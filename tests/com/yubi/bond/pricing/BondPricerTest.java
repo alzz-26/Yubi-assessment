@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests pricing: hand-calculated prices, par at coupon = yield, mid-period accrued interest, and price/yield invariants.
+ */
 class BondPricerTest {
     private static final double EPS = 1e-9;
     private static LocalDate d(int y, int m, int day) { return LocalDate.of(y, m, day); }

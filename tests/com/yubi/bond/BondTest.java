@@ -7,6 +7,9 @@ import com.yubi.bond.daycount.DayCountConvention;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests Bond validation: valid term sheets are accepted, every invalid field (including NaN and same-day maturity) is rejected.
+ */
 class BondTest {
     private static final LocalDate ISSUE = LocalDate.of(2025, 1, 15);
     private static final LocalDate MAT   = LocalDate.of(2030, 1, 15);

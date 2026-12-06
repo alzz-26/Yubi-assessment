@@ -8,6 +8,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests the yield solver: price -> yield -> price round trips, par bonds, a closed-form zero coupon, bad prices.
+ */
 class YieldSolverTest {
     private static LocalDate d(int y, int m, int day) { return LocalDate.of(y, m, day); }
     private static final Bond SEMI = new Bond("S", 100, 0.075, 2, d(2025,3,10), d(2035,3,10), DayCountConvention.THIRTY_360_US);

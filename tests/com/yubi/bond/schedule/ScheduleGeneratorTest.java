@@ -7,6 +7,9 @@ import java.time.LocalDate;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests the payment schedule: regular coupons, end-of-month rule, no date drift, short-stub proration, zero coupon.
+ */
 class ScheduleGeneratorTest {
     private static final double EPS = 1e-9;
     private static LocalDate d(int y, int m, int day) { return LocalDate.of(y, m, day); }

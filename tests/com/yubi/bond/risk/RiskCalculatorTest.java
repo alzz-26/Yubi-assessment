@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests duration and convexity: closed-form zero-coupon values, the convexity correction, and bond rules of thumb.
+ */
 class RiskCalculatorTest {
     private static LocalDate d(int y, int m, int day) { return LocalDate.of(y, m, day); }
     private static final LocalDate S = d(2026, 6, 1);

@@ -13,16 +13,24 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
+/**
+ * Stress benchmark on seeded random bonds: single-thread throughput and latency percentiles,
+ * parallel throughput, and a round-trip check (price -> yield -> same yield) on every bond.
+ * Run: java -cp bond-pricer.jar com.yubi.bond.bench.Benchmark [count]
+ */
 public final class Benchmark {
     private static final DayCountConvention[] DC = DayCountConvention.values();
     private static final int[] FREQ = {1, 2, 4, 12};
 
+    // Static helpers only; never instantiated
     private Benchmark() {}
 
+    // One random test input, and what running it produced
     record Case(Bond bond, LocalDate settlement, double yield) {}
     record Result(double roundTripError, double dv01) {}
 
-    /** Seeded → the same 'random' bonds every run. Odd maturities create stubs on purpose. */
+    // Returns n random bonds. Seeded, so every run gets the same bonds.
+    // Maturities get extra random days on purpose, so many bonds have a short first stub.
     static List<Case> generate(int n, long seed) {
         Random rnd = new Random(seed);
         List<Case> cases = new ArrayList<>(n);
@@ -38,7 +46,8 @@ public final class Benchmark {
         return cases;
     }
 
-    /** Full pipeline for one bond: price → solve the yield back → risk. */
+    // Runs the full pipeline for one bond: price -> solve the yield back -> risk.
+    // roundTripError = how far the solved yield is from the starting yield (should be ~0).
     static Result run(Case c) {
         double clean = BondPricer.price(c.bond(), c.settlement(), c.yield()).cleanPrice();
         double solved = YieldSolver.solveYield(c.bond(), c.settlement(), clean);
@@ -46,10 +55,12 @@ public final class Benchmark {
         return new Result(Math.abs(solved - c.yield()), dv01);
     }
 
+    // Returns the value below which a fraction p of the samples fall (p = 0.99 -> p99)
     static long percentile(long[] sorted, double p) {
         return sorted[(int) Math.ceil(p * sorted.length) - 1];
     }
 
+    // Reads the bond count from args[0] (default 100,000) and prints the results
     public static void main(String[] args) {
         int n = args.length > 0 ? Integer.parseInt(args[0]) : 100_000;
         List<Case> cases = generate(n, 42L);
@@ -58,6 +69,7 @@ public final class Benchmark {
         for (int i = 0; i < Math.min(n, 20_000); i++) run(cases.get(i));
 
         // 2. Single-thread: time every bond individually
+        // lat = per-bond latency in ns; t0 = start of the whole run; s = start of one bond
         long[] lat = new long[n];
         double checksum = 0;
         int roundTripFailures = 0;
@@ -66,13 +78,13 @@ public final class Benchmark {
             long s = System.nanoTime();
             Result r = run(cases.get(i));
             lat[i] = System.nanoTime() - s;
-            checksum += r.dv01();                                  // consume → no dead-code elimination
+            checksum += r.dv01();                                  // results are used, so the JIT can't skip the work
             if (r.roundTripError() > 1e-8) roundTripFailures++;
         }
         double singleSec = (System.nanoTime() - t0) / 1e9;
         Arrays.sort(lat);                                          // percentiles need sorted data
 
-        // 3. Parallel: pure functions + immutable records → no locks needed
+        // 3. Parallel: pure functions + immutable records, so no locks are needed
         long t1 = System.nanoTime();
         double parChecksum = cases.parallelStream().mapToDouble(c -> run(c).dv01()).sum();
         double parSec = (System.nanoTime() - t1) / 1e9;

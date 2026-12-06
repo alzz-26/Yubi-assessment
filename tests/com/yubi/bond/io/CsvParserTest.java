@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests CSV parsing: a valid line with spaces, and that every kind of bad line raises IllegalArgumentException.
+ */
 class CsvParserTest {
     @Test void parsesValidLineWithSpaces() {
         QuoteRow r = CsvParser.parseLine(" B1, 100, 0.08, 2, 2025-01-15, 2030-01-15, ACT_365F, 2026-06-01, PRICE, 101.5 ");

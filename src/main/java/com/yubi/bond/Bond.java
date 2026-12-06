@@ -6,20 +6,23 @@ import java.util.Set;
 import com.yubi.bond.daycount.DayCountConvention;
 
 /**
- * Immutable bond term sheet. The compact constructor enforces validity,
- * so an invalid Bond can never exist.
+ * A bond's term sheet: face value, coupon, payment frequency, dates and day-count convention.
+ * Immutable; the constructor rejects invalid values, so every Bond that exists is valid.
+ * Used by every other part of the engine.
  */
 public record Bond(
     String id,
-    double faceValue,
-    double couponRate,
-    int frequency,
+    double faceValue,                 // amount repaid at maturity (e.g. 100)
+    double couponRate,                // annual rate as a decimal: 0.08 = 8%
+    int frequency,                    // coupon payments per year: 1, 2, 4 or 12
     LocalDate issueDate,
     LocalDate maturityDate,
-    DayCountConvention dayCount
+    DayCountConvention dayCount       // how days are counted for accrued interest
 ) {
     private static final Set<Integer> ALLOWED_FREQUENCIES = Set.of(1, 2, 4, 12);
 
+    // Validates every field; throws IllegalArgumentException on the first bad one.
+    // Double.isFinite catches NaN, which plain comparisons like NaN <= 0 let through.
     public Bond {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("Id cannot be null or blank");
         if (!Double.isFinite(faceValue) || faceValue <= 0) throw new IllegalArgumentException("Face value must be a finite number > 0");
@@ -31,7 +34,7 @@ public record Bond(
         if (dayCount == null) throw new IllegalArgumentException("Count of days cannot be null");
     }
 
-    /** Coupon paid per period, e.g. 100 face value, 8% annual, semi-annual = 4.0 */
+    // Returns the coupon paid each period (not per year): 100 face, 8%, semi-annual = 4.0
     public double couponAmount() {
         return faceValue * couponRate / frequency;
     }
