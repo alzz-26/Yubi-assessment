@@ -12,7 +12,7 @@ class DayCountConventionTest {
     private static LocalDate d(int y, int m, int day) { return LocalDate.of(y, m, day); }
 
     @Test void halfYearAcrossConventions() {          // 181 actual days
-        assertEquals(0.5,        THIRTY_360_US.yearFraction(d(2025,1,15), d(2025,7,15)), EPS);
+        assertEquals(0.5, THIRTY_360_US.yearFraction(d(2025,1,15), d(2025,7,15)), EPS);
         assertEquals(181 / 360.0, ACT_360.yearFraction(d(2025,1,15), d(2025,7,15)), EPS);
         assertEquals(181 / 365.0, ACT_365F.yearFraction(d(2025,1,15), d(2025,7,15)), EPS);
     }
