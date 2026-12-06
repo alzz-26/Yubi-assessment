@@ -197,3 +197,31 @@ Links: [Newton's method (Wikipedia)](https://en.wikipedia.org/wiki/Newton%27s_me
 **Makefile:** a standard one-command entry point (`make run`). Recipe lines **must start with a TAB**, not spaces.
 
 Links: [Multi-stage builds (Docker docs)](https://docs.docker.com/build/building/multi-stage/), [Dockerfile best practices](https://docs.docker.com/build/building/best-practices/)
+## 8. Duration, convexity, DV01: price sensitivity
+
+**Question:** if the yield moves a little, how much does the price move? This is the bond's **price elasticity** (sensitivity to rates), and it is the core risk number on any trading desk.
+
+| Measure | Formula | Meaning |
+|---|---|---|
+| **Modified duration** | `−(1/P) · dP/dy` | % price change per 1.00 (100%) change in yield. D = 4.2 → +1% yield ≈ −4.2% price |
+| **Macaulay duration** | `D_mod × (1 + y/f)` | PV-weighted average time (years) until cash is received. Zero coupon: = its maturity |
+| **Convexity** | `(1/P) · d²P/dy²` | how much the price-yield curve bends; corrects duration for big moves |
+| **DV01** | `D_mod × P × 0.0001` | money change for a 1 basis point (0.01%) move, what traders actually quote |
+
+**Taylor approximation (the elasticity formula):**
+```
+ΔP / P ≈ −D_mod · Δy + ½ · C · Δy²
+```
+Duration is the straight-line part, convexity the curve part. That's why +2% and −2% moves weren't symmetric in the warmup (−4.97 vs +5.35).
+
+**Rules of thumb (become tests):** longer maturity → higher duration; higher coupon → lower duration (more cash comes back early); zero coupon → Macaulay = maturity; Macaulay ≤ time to maturity.
+
+**Bump and reprice (finite differences)** using the tested pricer on the **dirty** price:
+```
+D_mod ≈ (P(y−h) − P(y+h)) / (2h · P)
+C     ≈ (P(y+h) + P(y−h) − 2P) / (h² · P)
+```
+
+**Step-size trade-off:** smaller h reduces *truncation* error (O(h²)) but increases *rounding* error (≈ ε·P/h² for the second difference, where ε ≈ 1e-16). With h = 1e-6, convexity rounding error ≈ 1e-2 (bad); with h = 1e-4 (1 bp) it's ≈ 1e-6 (good). The industry standard is a 1 bp bump.
+
+Links: [Duration (Investopedia)](https://www.investopedia.com/terms/d/duration.asp), [Convexity (Investopedia)](https://www.investopedia.com/terms/c/convexity.asp), [Finite difference (Wikipedia)](https://en.wikipedia.org/wiki/Finite_difference)
