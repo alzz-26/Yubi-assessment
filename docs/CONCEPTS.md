@@ -176,3 +176,24 @@ Links: [Newton's method (Wikipedia)](https://en.wikipedia.org/wiki/Newton%27s_me
 **`Locale.ROOT` in `String.format`:** `%.6f` uses the machine's locale. On a German/French locale it prints `95,026296`, which **breaks a CSV**. Always format machine-readable output with `Locale.ROOT`.
 
 **Executable jar:** the `Main-Class` entry in the jar manifest (set via `maven-jar-plugin`) lets `java -jar bond-pricer.jar` know where `main` is.
+## 7. Docker, Makefile and reproducible builds
+
+**Multi-stage Dockerfile:** stage 1 (`maven` image, ~500 MB) compiles and tests; stage 2 (`eclipse-temurin:21-jre`, ~200 MB) only holds the jar. The final image has no compiler, no source and no Maven cache: smaller, faster to pull, less attack surface.
+
+**Layer caching:** Docker reuses a layer if its inputs haven't changed. Copy `pom.xml` and download dependencies *before* copying `src/`, so editing code doesn't re-download the internet.
+
+**Tests inside the build:** `mvn package` runs the test suite; a failing test fails `docker build`. A broken invariant can't ship.
+
+**Pinned image tags:** `maven:3.9.9-eclipse-temurin-21`, never `maven:latest`. `latest` changes under you, which breaks "total build reproducibility". (Strictest form: pin by `@sha256:` digest.)
+
+**Non-root user:** containers run as root by default; `USER app` limits damage if the process is compromised.
+
+**`ENTRYPOINT` + `CMD`:** `ENTRYPOINT` is the fixed program (`java -jar app.jar`); `CMD` is the default argument (the sample CSV), which `docker run image other.csv` overrides.
+
+**`.dockerignore`:** keeps `target/` and `.git/` out of the build context: faster builds, no stale jars sneaking in.
+
+**CRLF trap:** a shell script saved on Windows with CRLF line endings fails in Linux with `/bin/sh^M: bad interpreter`. Using the image's `mvn` (not `./mvnw`) inside Docker sidesteps it; `.gitattributes` with `mvnw text eol=lf` fixes it at the source.
+
+**Makefile:** a standard one-command entry point (`make run`). Recipe lines **must start with a TAB**, not spaces.
+
+Links: [Multi-stage builds (Docker docs)](https://docs.docker.com/build/building/multi-stage/), [Dockerfile best practices](https://docs.docker.com/build/building/best-practices/)
